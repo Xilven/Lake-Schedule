@@ -33,13 +33,13 @@
           const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
           const [selectedYear, setSelectedYear] = useState(2025);
           const [viewMode, setViewMode] = useState('month');
-          const [isEditing, setIsEditing] = useState(false);
           const [darkMode, setDarkMode] = useState(false);
-          const [tenantNames, setTenantNames] = useState({
+
+          // Read-only names – change here in code only
+          const tenantNames = {
             tenant1: 'Front Unit',
             tenant2: 'Back Unit'
-          });
-          const [editNames, setEditNames] = useState({ ...tenantNames });
+          };
           
           const generateSchedule = () => {
             const scheduleData = { 2025: {}, 2026: {}, 2027: {}, 2028: {}, 2029: {} };
@@ -68,6 +68,7 @@
                   const weeksDiff = Math.round((thisWeekSunday - edWeekStart) / (7 * 24 * 60 * 60 * 1000));
                   const isEdWeek = weeksDiff % 2 === 0;
                   
+                  // Friday: trash
                   if (dayOfWeek === 5) {
                     if (isEdWeek) {
                       scheduleData[year][month].tenant2Trash.push(day);
@@ -76,6 +77,7 @@
                     }
                   }
                   
+                  // Sunday / Tuesday / Thursday: lawn
                   if (dayOfWeek === 0 || dayOfWeek === 2 || dayOfWeek === 4) {
                     if (isEdWeek) {
                       scheduleData[year][month].tenant2Lawn.push(day);
@@ -84,6 +86,7 @@
                     }
                   }
                   
+                  // Street sweeping: 2nd & 4th Tuesday
                   if (dayOfWeek === 2) {
                     const weekOfMonth = Math.ceil(day / 7);
                     if (weekOfMonth === 2 || weekOfMonth === 4) {
@@ -123,11 +126,6 @@
             if (monthSchedule.streetSweeping?.includes(day)) tasks.push({ task: 'Street Sweeping', color: 'bg-purple-500' });
             
             return tasks;
-          };
-
-          const handleSaveNames = () => {
-            setTenantNames({ ...editNames });
-            setIsEditing(false);
           };
 
           const exportToICS = () => {
@@ -176,19 +174,30 @@
               const dayNumber = i - firstDay + 1;
               
               if (i < firstDay || dayNumber > daysInMonth) {
-                days.push(<div key={i} className={`${isCompact ? 'h-12' : 'h-24'} ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}></div>);
+                days.push(
+                  <div
+                    key={i}
+                    className={`${isCompact ? 'h-12' : 'h-24'} ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}
+                  ></div>
+                );
               } else {
                 const tasks = getTasksForDay(dayNumber, month, year);
-                const isToday = new Date().getMonth() === month && 
-                                new Date().getDate() === dayNumber && 
-                                new Date().getFullYear() === year;
+                const today = new Date();
+                const isToday =
+                  today.getMonth() === month &&
+                  today.getDate() === dayNumber &&
+                  today.getFullYear() === year;
                 
                 days.push(
                   <div 
                     key={i} 
-                    className={`${isCompact ? 'h-12' : 'h-24'} border p-1 ${isToday ? 'ring-2 ring-blue-500' : ''} ${
-                      darkMode ? 'border-gray-600 bg-gray-700' : 'border-gray-200 bg-white'
-                    }`}
+                    className={`${isCompact ? 'h-12' : 'h-24'} p-1 ${
+                      isToday
+                        ? 'border-2 border-blue-500'
+                        : darkMode
+                          ? 'border border-gray-600'
+                          : 'border border-gray-200'
+                    } ${darkMode ? 'bg-gray-700' : 'bg-white'}`}
                   >
                     <div className={`font-semibold ${isCompact ? 'text-xs' : 'text-sm'} mb-1 ${darkMode ? 'text-gray-200' : 'text-gray-900'}`}>{dayNumber}</div>
                     {!isCompact && (
@@ -228,9 +237,12 @@
                     </div>
                     <div className="grid grid-cols-7 gap-0">
                       {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, i) => (
-                        <div key={i} className={`p-1 text-center text-xs font-semibold border ${
-                          darkMode ? 'bg-gray-700 border-gray-600 text-gray-200' : 'bg-gray-100 border-gray-200'
-                        }`}>
+                        <div
+                          key={i}
+                          className={`p-1 text-center text-xs font-semibold border ${
+                            darkMode ? 'bg-gray-700 border-gray-600 text-gray-200' : 'bg-gray-100 border-gray-200'
+                          }`}
+                        >
                           {day}
                         </div>
                       ))}
@@ -355,60 +367,9 @@
 
                 <div className={`p-4 rounded-lg shadow-md mb-4 ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
                   <div className="flex justify-between items-center mb-3 no-print">
-                    <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Legend & Settings:</h3>
-                    {!isEditing ? (
-                      <button
-                        onClick={() => {
-                          setEditNames({ ...tenantNames });
-                          setIsEditing(true);
-                        }}
-                        className="flex items-center gap-2 px-3 py-1 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors"
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                        </svg>
-                        Edit Names
-                      </button>
-                    ) : (
-                      <button
-                        onClick={handleSaveNames}
-                        className="flex items-center gap-2 px-3 py-1 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path>
-                        </svg>
-                        Save
-                      </button>
-                    )}
+                    <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Legend:</h3>
                   </div>
-                  
-                  {isEditing ? (
-                    <div className="mb-4 grid grid-cols-2 gap-4">
-                      <div>
-                        <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Unit 1 Name:</label>
-                        <input
-                          type="text"
-                          value={editNames.tenant1}
-                          onChange={(e) => setEditNames({ ...editNames, tenant1: e.target.value })}
-                          className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                            darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'
-                          }`}
-                        />
-                      </div>
-                      <div>
-                        <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Unit 2 Name:</label>
-                        <input
-                          type="text"
-                          value={editNames.tenant2}
-                          onChange={(e) => setEditNames({ ...editNames, tenant2: e.target.value })}
-                          className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                            darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'
-                          }`}
-                        />
-                      </div>
-                    </div>
-                  ) : null}
-                  
+
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                     <div className="flex items-center gap-2">
                       <div className="w-4 h-4 bg-yellow-400 rounded"></div>
@@ -442,9 +403,12 @@
                   
                   <div className="grid grid-cols-7 gap-0">
                     {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-                      <div key={day} className={`p-3 text-center font-semibold border ${
-                        darkMode ? 'bg-gray-700 border-gray-600 text-gray-200' : 'bg-gray-100 border-gray-200'
-                      }`}>
+                      <div
+                        key={day}
+                        className={`p-3 text-center font-semibold border ${
+                          darkMode ? 'bg-gray-700 border-gray-600 text-gray-200' : 'bg-gray-100 border-gray-200'
+                        }`}
+                      >
                         {day}
                       </div>
                     ))}
